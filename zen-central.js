@@ -248,6 +248,7 @@
     if(!saved.deviceId&&isAdmin())await ensureLocalDeviceIdentity(manifest);
     if(typeof tasks!=="undefined"&&Array.isArray(tasks))await publishTasks(tasks.filter(t=>!t._sharedOwnerId));
     await flushAuditQueue();
+    await publishLocalAuditHistory();
     const result=await syncNow();
     startBackgroundSync();
     renderStatus("Diagnóstico: "+result.received+" recebida(s) · "+result.jsonFiles+" arquivo(s) · "+result.authorizedSenders+" remetente(s) autorizado(s) · "+result.unknownSenders+" remetente(s) desconhecido(s) · "+result.signatureInvalid+" assinatura(s) inválida(s) · "+result.decryptErrors+" falha(s) de descriptografia · "+result.alreadyProcessed+" já processada(s)"+(result.reason?" · "+result.reason:"")+(result.permissionRequired?" · permissão pendente":""));
@@ -256,6 +257,22 @@
   const AUDIT_QUEUE_KEY="zen_audit_pending_v1";
   function queueAuditEvent(event){
     try{const q=JSON.parse(localStorage.getItem(AUDIT_QUEUE_KEY)||"[]");if(!q.some(x=>x.id===event.id)){q.push(event);localStorage.setItem(AUDIT_QUEUE_KEY,JSON.stringify(q.slice(-3000)));}}catch(e){console.warn("ZEN: não foi possível guardar atividade pendente.",e);}
+  }
+  async function publishLocalAuditHistory(){
+    if(!current()||!centralKey)return {sent:0};
+    const saved=await loadHandle();if(!saved||!saved.handle||!saved.deviceId)return {sent:0};
+    let local=[];try{local=JSON.parse(localStorage.getItem("zen_admin_logs_v1")||"[]");}catch(_){}
+    if(!Array.isArray(local)||!local.length)return {sent:0};
+    const manifest=await readJson(await directory.getDirectoryHandle("CENTRAL"),"identificacao.json");
+    const key="zen_audit_uploaded_"+manifest.centralId+"_"+saved.deviceId;
+    let uploaded=[];try{uploaded=JSON.parse(localStorage.getItem(key)||"[]");}catch(_){}
+    const known=new Set(uploaded),done=[];
+    for(const event of local){
+      if(!event||!event.id||known.has(event.id))continue;
+      try{if(await publishAuditLog(event))done.push(event.id);}catch(error){console.warn("ZEN: histórico local ainda não publicado:",error);}
+    }
+    if(done.length)localStorage.setItem(key,JSON.stringify([...uploaded,...done].slice(-5000)));
+    return {sent:done.length};
   }
   async function flushAuditQueue(){
     if(!current()||!centralKey)return {sent:0,pending:0};
@@ -685,6 +702,7 @@
         }
         await refreshCentralUsers();
         await flushAuditQueue();
+        await publishLocalAuditHistory();
         if(typeof tasks!=="undefined"&&Array.isArray(tasks))await publishTasks(tasks.filter(t=>!t._sharedOwnerId));
         await syncNow();
       }catch(e){console.warn("ZEN Central sync:",e);}
