@@ -633,7 +633,16 @@
     window.__ZEN_CENTRAL_SYNC_TIMER=setInterval(run,10000);
   }
 
-  async function forgetLocalAuthorization(){const saved=await loadHandle();const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).delete("central");if(saved&&saved.deviceId)tx.objectStore(STORE).delete("device-private-"+saved.deviceId);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});directory=null;centralKey=null;window.__ZEN_CENTRAL_SYNC_TIMER&&clearInterval(window.__ZEN_CENTRAL_SYNC_TIMER);window.__ZEN_CENTRAL_SYNC_TIMER=null;}
+  async function forgetLocalAuthorization(){
+    const saved=await loadHandle();
+    if(saved&&saved.handle&&saved.deviceId&&centralKey){
+      directory=saved.handle;
+      try{const registry=await readDeviceRegistry(),device=(registry.devices||[]).find(d=>d.deviceId===saved.deviceId);if(device)await writeDeviceRecord({...device,status:"revoked",revokedAt:new Date().toISOString()});}catch(e){console.warn("ZEN: não foi possível registrar a revogação na Central; a autorização local será removida.",e);}
+    }
+    const db=await openDB();
+    await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).delete("central");if(saved&&saved.deviceId)tx.objectStore(STORE).delete("device-private-"+saved.deviceId);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
+    directory=null;centralKey=null;window.__ZEN_CENTRAL_SYNC_TIMER&&clearInterval(window.__ZEN_CENTRAL_SYNC_TIMER);window.__ZEN_CENTRAL_SYNC_TIMER=null;
+  }
 
   function renderStatus(message) {
     const el = document.getElementById("zen-central-status");
