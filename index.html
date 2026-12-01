@@ -1990,6 +1990,7 @@ function updateDocStatus(taskId, newStatus) {
   t.docStatus = newStatus;
   t.updatedAt = new Date().toISOString();
   saveStorage();
+  zenLog("status de documentos alterado",t.cliente+" — "+String(newStatus));
   renderDocumentsTable();
   showToast("Status de documentos atualizado!");
 }
@@ -2116,6 +2117,7 @@ function toggleReminderStatus(id) {
   r.status = r.status === STATUS.CONCLUIDO ? STATUS.PENDENTE : STATUS.CONCLUIDO;
   r.updatedAt = new Date().toISOString();
   saveStorage();
+  zenLog(r.status===STATUS.CONCLUIDO?"lembrete concluído":"lembrete reaberto",r.titulo);
   renderHome();
   renderTasks();
   renderCalendar();
