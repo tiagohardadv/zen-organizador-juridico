@@ -178,12 +178,14 @@
     try { await selected.getDirectoryHandle("CENTRAL"); }
     catch(_) { root=await selected.getDirectoryHandle(ROOT); }
     const central=await root.getDirectoryHandle("CENTRAL");
+    const previous=await loadHandle();
+    let sameSavedFolder=false;
+    if(previous&&previous.handle&&previous.centralKey){try{sameSavedFolder=await previous.handle.isSameEntry(root);}catch(_){}}
+    if(sameSavedFolder)centralKey=previous.centralKey;
     let security=null,manifest=null;
     try { security=await rawReadJson(central,SECURITY_FILE); } catch(_) {}
     if(security) {
-      const pass=prompt("Informe a senha de segurança desta Central ZEN:");
-      if(pass===null)return false;
-      await unlockWithPassword(security,pass);
+      if(!sameSavedFolder){const pass=prompt("Informe a senha de segurança desta Central ZEN:");if(pass===null)return false;await unlockWithPassword(security,pass);}
     } else {
       manifest=await rawReadJson(central,"identificacao.json");
       if(!manifest||manifest.product!=="ZEN"||!manifest.centralId)throw new Error("A pasta selecionada não contém uma Central ZEN válida.");
