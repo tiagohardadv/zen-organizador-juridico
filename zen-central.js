@@ -159,6 +159,7 @@
     const centralId="ZEN-"+crypto.randomUUID(),now=new Date().toISOString();
     const password=await askNewCentralPassword();if(password===null)return false;
     const security=await makeSecurityRecord(password,centralId);
+    await unlockWithPassword(security,password);
     await rawWriteJson(central,SECURITY_FILE,security);
     await writeJson(central,"identificacao.json",{product:"ZEN",schemaVersion:2,centralId,createdAt:now,storageModel:"google-drive-synced-folder",operationModel:"append-only-per-device",encryption:"AES-256-GCM"});
     await writeJson(central,"configuracao.json",{schemaVersion:2,syncIntervalSeconds:10,hybridRecords:true,administratorUserId:null,createdAt:now,encryption:"AES-256-GCM"});
@@ -237,6 +238,7 @@
     const saved=await loadHandle();
     if(!saved||!saved.handle)throw new Error("Este computador ainda não tem uma pasta Central ZEN vinculada. Conecte a pasta novamente.");
     directory=saved.handle;
+    if(!centralKey){const security=await rawReadJson(await directory.getDirectoryHandle("CENTRAL"),SECURITY_FILE);const password=prompt("Desbloqueie a Central ZEN para sincronizar e consultar os registros:");if(password===null)return false;await unlockWithPassword(security,password);await saveHandle(directory,saved.deviceId);}
     if(directory.requestPermission){
       let permission=await directory.queryPermission({mode:"readwrite"});
       if(permission!=="granted")permission=await directory.requestPermission({mode:"readwrite"});
@@ -245,24 +247,49 @@
     const manifest=await readJson(await directory.getDirectoryHandle("CENTRAL"),"identificacao.json");
     if(!saved.deviceId&&isAdmin())await ensureLocalDeviceIdentity(manifest);
     if(typeof tasks!=="undefined"&&Array.isArray(tasks))await publishTasks(tasks.filter(t=>!t._sharedOwnerId));
+    await flushAuditQueue();
     const result=await syncNow();
     startBackgroundSync();
     renderStatus("Diagnóstico: "+result.received+" recebida(s) · "+result.jsonFiles+" arquivo(s) · "+result.authorizedSenders+" remetente(s) autorizado(s) · "+result.unknownSenders+" remetente(s) desconhecido(s) · "+result.signatureInvalid+" assinatura(s) inválida(s) · "+result.decryptErrors+" falha(s) de descriptografia · "+result.alreadyProcessed+" já processada(s)"+(result.reason?" · "+result.reason:"")+(result.permissionRequired?" · permissão pendente":""));
     return result;
   }
-  async function publishAuditLog(entry) {
-    if(!entry||!current())return false;
-    const saved=await loadHandle();
-    if(!saved||!saved.handle||!saved.deviceId)return false;
+  const AUDIT_QUEUE_KEY="zen_audit_pending_v1";
+  function queueAuditEvent(event){
+    try{const q=JSON.parse(localStorage.getItem(AUDIT_QUEUE_KEY)||"[]");if(!q.some(x=>x.id===event.id)){q.push(event);localStorage.setItem(AUDIT_QUEUE_KEY,JSON.stringify(q.slice(-3000)));}}catch(e){console.warn("ZEN: não foi possível guardar atividade pendente.",e);}
+  }
+  async function flushAuditQueue(){
+    if(!current()||!centralKey)return {sent:0,pending:0};
+    const saved=await loadHandle();if(!saved||!saved.handle||!saved.deviceId)return {sent:0,pending:0};
     directory=saved.handle;
-    if(directory.queryPermission&&await directory.queryPermission({mode:"readwrite"})!=="granted")return false;
-    if(!centralKey)return false;
+    if(directory.queryPermission&&await directory.queryPermission({mode:"readwrite"})!=="granted")return {sent:0,pending:(JSON.parse(localStorage.getItem(AUDIT_QUEUE_KEY)||"[]")).length,permissionRequired:true};
+    const manifest=await readJson(await directory.getDirectoryHandle("CENTRAL"),"identificacao.json");
     const base=await directory.getDirectoryHandle("HISTORICO",{create:true});
     const root=await base.getDirectoryHandle("ATIVIDADES",{create:true});
     const deviceDir=await root.getDirectoryHandle(saved.deviceId,{create:true});
-    const event={...entry,id:entry.id||("evt-"+Date.now()+"-"+Math.random().toString(36).slice(2)),deviceId:saved.deviceId,recordedAt:new Date().toISOString()};
-    await writeJson(deviceDir,event.id+".json",event);
-    return true;
+    let queue=[];try{queue=JSON.parse(localStorage.getItem(AUDIT_QUEUE_KEY)||"[]");}catch(_){}
+    let sent=0,remaining=[];
+    for(const event of queue){
+      try{const stamped={...event,deviceId:saved.deviceId,recordedAt:event.recordedAt||new Date().toISOString(),centralId:manifest.centralId};await writeJson(deviceDir,stamped.id+".json",stamped);sent++;}
+      catch(error){remaining.push(event);console.warn("ZEN: atividade permanece pendente:",error);}
+    }
+    localStorage.setItem(AUDIT_QUEUE_KEY,JSON.stringify(remaining));
+    return {sent,pending:remaining.length};
+  }
+  async function publishAuditLog(entry) {
+    if(!entry||!current())return false;
+    const event={...entry,id:entry.id||("evt-"+Date.now()+"-"+Math.random().toString(36).slice(2))};
+    try{
+      const saved=await loadHandle();
+      if(!saved||!saved.handle||!saved.deviceId||!centralKey){queueAuditEvent(event);return false;}
+      directory=saved.handle;
+      if(directory.queryPermission&&await directory.queryPermission({mode:"readwrite"})!=="granted"){queueAuditEvent(event);return false;}
+      const manifest=await readJson(await directory.getDirectoryHandle("CENTRAL"),"identificacao.json");
+      const base=await directory.getDirectoryHandle("HISTORICO",{create:true});
+      const root=await base.getDirectoryHandle("ATIVIDADES",{create:true});
+      const deviceDir=await root.getDirectoryHandle(saved.deviceId,{create:true});
+      await writeJson(deviceDir,event.id+".json",{...event,deviceId:saved.deviceId,recordedAt:new Date().toISOString(),centralId:manifest.centralId});
+      return true;
+    }catch(error){queueAuditEvent(event);throw error;}
   }
   async function getAuditLogs() {
     if(!isAdmin())throw new Error("Acesso restrito a administradores.");
@@ -657,6 +684,7 @@
           await ensureLocalDeviceIdentity(manifest);
         }
         await refreshCentralUsers();
+        await flushAuditQueue();
         if(typeof tasks!=="undefined"&&Array.isArray(tasks))await publishTasks(tasks.filter(t=>!t._sharedOwnerId));
         await syncNow();
       }catch(e){console.warn("ZEN Central sync:",e);}
@@ -761,6 +789,7 @@
     forgetLocalAuthorization,
     publishUsers,
     publishAuditLog,
+    flushAuditQueue,
     getAuditLogs,
     publishTasks,
     submitTaskEdit,
