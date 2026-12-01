@@ -76,7 +76,7 @@
     return parent.getDirectoryHandle(name, { create: true });
   }
   async function buildStructure(root) {
-    const dirs = ["CENTRAL", "ADMIN", "OPERACOES", "DADOS", "DADOS/tarefas", "DADOS/lembretes", "DADOS/tipos-pecas", "DADOS/compartilhamentos", "HISTORICO", "CONFLITOS", "BACKUPS"];
+    const dirs = ["CENTRAL", "ADMIN", "ADMIN/DISPOSITIVOS", "OPERACOES", "DADOS", "DADOS/tarefas", "DADOS/lembretes", "DADOS/tipos-pecas", "DADOS/compartilhamentos", "HISTORICO", "CONFLITOS", "BACKUPS"];
     for (const path of dirs) {
       let node = root;
       for (const part of path.split("/")) node = await ensureDir(node, part);
@@ -279,6 +279,25 @@
     return true;
   }
 
+  async function readDeviceRegistry() {
+    const admin=await directory.getDirectoryHandle("ADMIN");
+    let base={devices:[]};try{base=await readJson(admin,"dispositivos.json");}catch(_){}
+    const map=new Map((Array.isArray(base.devices)?base.devices:[]).filter(d=>d&&d.deviceId).map(d=>[d.deviceId,d]));
+    try {
+      const dir=await admin.getDirectoryHandle("DISPOSITIVOS");
+      for await(const [name,entry] of dir.entries()) {
+        if(entry.kind!=="file"||!name.endsWith(".json"))continue;
+        try {const device=await readJson(dir,name);if(device&&device.deviceId)map.set(device.deviceId,device);}catch(_){}
+      }
+    } catch(_){}
+    return {...base,devices:[...map.values()]};
+  }
+  async function writeDeviceRecord(device) {
+    const admin=await directory.getDirectoryHandle("ADMIN");
+    const dir=await admin.getDirectoryHandle("DISPOSITIVOS",{create:true});
+    await writeJson(dir,device.deviceId+".json",device);
+  }
+
   async function ensureLocalDeviceIdentity(manifest){
     const saved=await loadHandle();
     if(saved&&saved.handle&&saved.deviceId){
@@ -289,9 +308,8 @@
     const deviceId=id(),signing=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},false,["sign","verify"]),exchange=await crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},false,["deriveBits"]);
     const publicKey=await crypto.subtle.exportKey("jwk",signing.publicKey),exchangePublicKey=await crypto.subtle.exportKey("jwk",exchange.publicKey),db=await openDB();
     await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).put({key:"device-private-"+deviceId,signingPrivateKey:signing.privateKey,exchangePrivateKey:exchange.privateKey,exchangePublicKey,centralId:manifest.centralId});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
-    const admin=await directory.getDirectoryHandle("ADMIN");let reg;try{reg=await readJson(admin,"dispositivos.json");}catch(_){reg={devices:[]};}
-    reg.devices=Array.isArray(reg.devices)?reg.devices:[];reg.devices.push({deviceId,deviceLabel:"Computador administrador",publicKey,exchangePublicKey,authorizedAt:new Date().toISOString(),status:"active",adminDevice:true});
-    await writeJson(admin,"dispositivos.json",reg);await saveHandle(directory,deviceId);return deviceId;
+    await writeDeviceRecord({deviceId,deviceLabel:"Computador "+deviceId.slice(-6),publicKey,exchangePublicKey,authorizedAt:new Date().toISOString(),status:"active",adminDevice:true});
+    await saveHandle(directory,deviceId);return deviceId;
   }
   async function taskOpKey(privateKey,publicJwk,salt,centralId,deviceId){
     const pub=await crypto.subtle.importKey("jwk",publicJwk,{name:"ECDH",namedCurve:"P-256"},false,[]),bits=await crypto.subtle.deriveBits({name:"ECDH",public:pub},privateKey,256),mat=await crypto.subtle.importKey("raw",bits,"HKDF",false,["deriveKey"]);
@@ -309,7 +327,7 @@
   async function publishTasks(records){
     const saved=await loadHandle();if(!saved||!saved.handle||!saved.deviceId)return;directory=saved.handle;
     const secrets=await loadDeviceSecrets(saved.deviceId);if(!secrets||!secrets.signingPrivateKey)return;
-    const manifest=await readJson(await directory.getDirectoryHandle("CENTRAL"),"identificacao.json"),reg=await readJson(await directory.getDirectoryHandle("ADMIN"),"dispositivos.json"),user=current();
+    const manifest=await readJson(await directory.getDirectoryHandle("CENTRAL"),"identificacao.json"),reg=await readDeviceRegistry(),user=current();
     if(!user)return;const devices=(reg.devices||[]).filter(d=>d.status==="active"&&d.deviceId!==saved.deviceId&&d.exchangePublicKey),stateKey="zen_central_task_outbox_"+manifest.centralId+"_"+saved.deviceId;
     let prev={};try{prev=JSON.parse(localStorage.getItem(stateKey)||"{}");}catch(_){}const next={};
     for(const record of (records||[]).filter(r=>r&&r.id&&!r._sharedOwnerId&&Array.isArray(r.sharedWith)&&r.sharedWith.length)){
@@ -328,7 +346,7 @@
     if(record.updatedAt&&record._centralBaseUpdatedAt&&record.updatedAt===record._centralBaseUpdatedAt)return false;
     const manifest=await readJson(await directory.getDirectoryHandle("CENTRAL"),"identificacao.json");
     const secrets=await loadDeviceSecrets(saved.deviceId);if(!secrets||!secrets.signingPrivateKey)return false;
-    const reg=await readJson(await directory.getDirectoryHandle("ADMIN"),"dispositivos.json");
+    const reg=await readDeviceRegistry();
     const ownerDevice=(reg.devices||[]).find(d=>d.deviceId===record._centralOwnerDeviceId&&d.status==="active"&&d.exchangePublicKey);
     if(!ownerDevice)throw new Error("O computador proprietário da tarefa não está disponível na Central.");
     const clean={...record};["_sharedOwnerId","_sharedOwnerName","_sharedPermission","_centralRemote","_centralOwnerDeviceId","_centralBaseUpdatedAt"].forEach(k=>delete clean[k]);
@@ -350,7 +368,7 @@
     const manifest=await readJson(await directory.getDirectoryHandle("CENTRAL"),"identificacao.json");
     stats.centralId=manifest.centralId;
     const secrets=await loadDeviceSecrets(saved.deviceId);
-    const reg=await readJson(await directory.getDirectoryHandle("ADMIN"),"dispositivos.json");
+    const reg=await readDeviceRegistry();
     if(!secrets||!secrets.exchangePrivateKey)return {...stats,reason:"chave-privada-do-dispositivo-ausente"};
     const cache=taskCache();cache.entries=cache.entries||{};
     const pkey="zen_central_processed_"+saved.deviceId;
