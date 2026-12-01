@@ -47,7 +47,7 @@ O site é servido pelo GitHub Pages a partir da branch main. O arquivo principal
 Na área “Backup & Dados”, o botão “Restaurar backup de pasta sincronizada” abre o seletor de arquivos do computador para escolher um arquivo .zen salvo em uma pasta sincronizada pelo Google Drive para computador, OneDrive, Dropbox ou outro serviço equivalente. O ZEN não usa API desses serviços, não acessa a conta online e não pesquisa arquivos na nuvem. A pasta precisa estar disponível no computador (ou o arquivo precisa ser baixado previamente). Após selecionar o arquivo, informe a senha; o conteúdo é descriptografado e passa pela confirmação e pelo fluxo de importação já existente, que **mescla** os registros com os dados atuais e evita duplicar IDs existentes. Não substitui nem apaga automaticamente a base atual.
 
 
-## Ativação de computador e credenciais centralizadas
+## Fluxo anterior de ativação por convite (legado, substituído em 01/12/2026)
 
 - A tela de primeiro acesso permite solicitar ativação antes de criar uma conta local ou fazer login.
 - O dispositivo seleciona a pasta `ZEN_CENTRAL`, informa o convite de uso único e gera chaves criptográficas próprias.
@@ -59,7 +59,7 @@ Na área “Backup & Dados”, o botão “Restaurar backup de pasta sincronizad
 - Esta etapa sincroniza **cadastros e credenciais**. A sincronização de tarefas compartilhadas é descrita na seção própria abaixo; lembretes e sessões ainda permanecem locais.
 - A autenticação continua sendo executada no navegador, sem servidor confiável. Um usuário com controle do próprio computador pode inspecionar o armazenamento local e tentar ataques offline contra verificadores de senha; use senhas fortes e restrinja o compartilhamento da pasta do Drive. Isso não equivale a autenticação centralizada por servidor.
 
-## Central ZEN — fundação experimental
+## Fundação anterior da Central ZEN (histórico técnico)
 
 O módulo `zen-central.js` inicia a estrutura da central compartilhada em uma pasta local sincronizada pelo Google Drive para computador. O administrador seleciona a pasta sincronizada; o ZEN cria nela a subpasta `ZEN_CENTRAL`, com diretórios para administração, solicitações de dispositivos, operações, dados, histórico, conflitos e backups.
 
@@ -84,3 +84,42 @@ O recebimento ocorre enquanto o ZEN está aberto, com consulta periódica de 10 
 
 **Limitações e segurança:** esta etapa implementa edição de tarefas, não edição de lembretes. A validação da permissão ocorre no computador proprietário, mas a identidade do usuário editor é informada pelo navegador do dispositivo remetente; como não há servidor nem assinatura criptográfica individual por usuário, isso não equivale a uma autenticação forte contra alguém que controle o navegador ou o computador autorizado. A revogação impede a exibição do registro após o recebimento da operação, mas não apaga cópias ou informações que alguém já tenha visualizado ou extraído. Os dados descriptografados ficam no armazenamento local do navegador; restrinja a pasta do Drive e os computadores autorizados a pessoas confiáveis.
 
+
+
+## Arquitetura atual — Central criptografada e conexão simplificada (01/12/2026)
+
+O fluxo de ativação por convite, código de uso único e aprovação manual de computadores foi substituído. Na tela inicial, o usuário escolhe entre **Criar uma nova Central / Administrador** ou **Conectar-se a uma Central existente**.
+
+### Criar uma Central
+- O usuário seleciona a pasta do Google Drive sincronizada no computador.
+- O ZEN cria a subpasta `ZEN_CENTRAL` e sua estrutura.
+- O criador define uma senha de segurança com pelo menos 12 caracteres.
+- O ZEN cria a primeira conta administradora após a Central estar protegida.
+- A primeira conta ativa de administrador é registrada na configuração central.
+
+### Conectar-se a uma Central existente
+- O usuário seleciona a pasta `ZEN_CENTRAL` ou a pasta pai que a contém.
+- Informa a senha da Central.
+- O ZEN valida a senha, desbloqueia os arquivos e registra automaticamente a identidade criptográfica deste computador.
+- A base de credenciais individuais é lida do arquivo central criptografado e o usuário segue para o login normal.
+- Não há convite nem aprovação manual. O acesso depende de ter permissão no Google Drive e conhecer a senha da Central.
+
+### Criptografia dos arquivos
+- Os arquivos JSON da pasta `ZEN_CENTRAL` são protegidos individualmente por AES-256-GCM.
+- A chave é derivada da senha da Central por PBKDF2-SHA-256, com salt aleatório e 310.000 iterações.
+- O arquivo `CENTRAL/seguranca.json` contém apenas parâmetros criptográficos e um verificador autenticado; não contém a senha.
+- A senha não é gravada no navegador. Uma chave criptográfica não exportável é mantida no IndexedDB do perfil do navegador para permitir o desbloqueio automático naquele computador.
+- A autorização local pode ser removida pela janela Central ZEN. A remoção apaga a referência local e a chave privada de dispositivo deste perfil, sem apagar os dados no Drive.
+- Se os dados do navegador forem apagados, o perfil for trocado ou a autorização não puder ser recuperada, será necessário selecionar a pasta e informar novamente a senha.
+- A estrutura de pastas e nomes de arquivos continua visível no Drive; o conteúdo dos arquivos JSON fica criptografado. O arquivo de segurança mantém metadados mínimos necessários à derivação e validação da chave.
+
+### Migração de Centrais anteriores
+Na primeira conexão de uma Central criada pela versão anterior, o ZEN solicita a criação de uma senha de segurança e converte os arquivos JSON existentes para o formato criptografado, preservando seus nomes e diretórios. A migração ocorre na pasta selecionada; mantenha uma cópia independente da pasta antes de migrar. Em Centrais antigas, o computador administrador precisa abrir a nova versão uma vez para publicar o arquivo de credenciais completo e criptografado. Depois disso, os demais computadores podem conectar-se diretamente.
+
+### Compartilhamento e sincronização
+A identidade criptográfica de cada computador foi mantida internamente para assinar operações, validar remetentes e proteger o transporte de tarefas compartilhadas. Ela não é mais uma etapa de autorização manual. O mecanismo de compartilhamento, permissões de visualização/edição, histórico de operações e backups individuais permanece integrado à Central.
+
+### Limites de segurança
+A senha da Central protege a confidencialidade dos arquivos armazenados na pasta sincronizada, mas não substitui as permissões do Google Drive. Qualquer pessoa que tenha acesso de leitura e gravação à pasta e conheça a senha poderá conectar outro computador. A chave local persistida no IndexedDB permite acesso automático pelo mesmo perfil do navegador; alguém que controle esse perfil ou o computador pode utilizar os recursos locais. A criptografia não impede exclusão, substituição ou sabotagem de arquivos por alguém com permissão de edição no Drive. A perda da senha sem uma cópia válida da chave local impede a recuperação dos dados criptografados.
+
+**Importante:** a migração e as novas rotinas foram submetidas à validação estática do código. Ainda é necessário realizar testes funcionais reais em pelo menos dois computadores, incluindo criação de Central, conexão, login, publicação de usuários, compartilhamento, edição, backup e restauração.
