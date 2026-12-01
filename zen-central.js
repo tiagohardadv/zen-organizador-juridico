@@ -438,7 +438,11 @@
 
   async function ensureLocalDeviceIdentity(manifest){
     const saved=await loadHandle();
-    if(saved&&saved.deviceId&&await loadDeviceSecrets(saved.deviceId)){directory=saved.handle;return saved.deviceId;}
+    if(saved&&saved.handle&&saved.deviceId){
+      let same=false;try{same=await saved.handle.isSameEntry(directory);}catch(_){}
+      const existing=await loadDeviceSecrets(saved.deviceId);
+      if(same&&existing&&existing.centralId===manifest.centralId){directory=saved.handle;return saved.deviceId;}
+    }
     const deviceId=id(),signing=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},false,["sign","verify"]),exchange=await crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},false,["deriveBits"]);
     const publicKey=await crypto.subtle.exportKey("jwk",signing.publicKey),exchangePublicKey=await crypto.subtle.exportKey("jwk",exchange.publicKey),db=await openDB();
     await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).put({key:"device-private-"+deviceId,signingPrivateKey:signing.privateKey,exchangePrivateKey:exchange.privateKey,exchangePublicKey,centralId:manifest.centralId});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
