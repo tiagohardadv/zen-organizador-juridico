@@ -228,7 +228,7 @@
     await ensureLocalDeviceIdentity(manifest);
     const admin=await directory.getDirectoryHandle("ADMIN");
     const data=await readJson(admin,"usuarios.json");
-    if(data&&Array.isArray(data.users)&&data.users.length&&data.users[0].passwordHash&&window.ZEN_AUTH&&ZEN_AUTH.importCentralUsers)ZEN_AUTH.importCentralUsers(data.users);
+    if(data&&Array.isArray(data.users)&&data.users.length&&data.users[0].passwordHash&&window.ZEN_AUTH&&ZEN_AUTH.importCentralUsers){const session=localStorage.getItem("zen_auth_session_v1");ZEN_AUTH.importCentralUsers(data.users);if(session&&data.users.some(u=>u.id===session&&u.active===true))localStorage.setItem("zen_auth_session_v1",session);}
     return true;
   }
 
