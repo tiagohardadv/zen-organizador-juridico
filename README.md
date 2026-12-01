@@ -123,3 +123,16 @@ A identidade criptográfica de cada computador foi mantida internamente para ass
 A senha da Central protege a confidencialidade dos arquivos armazenados na pasta sincronizada, mas não substitui as permissões do Google Drive. Qualquer pessoa que tenha acesso de leitura e gravação à pasta e conheça a senha poderá conectar outro computador. A chave local persistida no IndexedDB permite acesso automático pelo mesmo perfil do navegador; alguém que controle esse perfil ou o computador pode utilizar os recursos locais. A criptografia não impede exclusão, substituição ou sabotagem de arquivos por alguém com permissão de edição no Drive. A perda da senha sem uma cópia válida da chave local impede a recuperação dos dados criptografados.
 
 **Importante:** a migração e as novas rotinas foram submetidas à validação estática do código. Ainda é necessário realizar testes funcionais reais em pelo menos dois computadores, incluindo criação de Central, conexão, login, publicação de usuários, compartilhamento, edição, backup e restauração.
+
+
+## Registro centralizado de atividades (01/12/2026)
+
+O registro de atividades dos administradores combina o histórico local do navegador com os eventos publicados na Central ZEN. Cada computador grava eventos em arquivos individuais em `HISTORICO/ATIVIDADES/<deviceId>/`, evitando que computadores diferentes sobrescrevam o mesmo arquivo. Os eventos são gravados por `writeJson` e, portanto, criptografados com a chave da Central.
+
+O painel administrativo consulta os arquivos de todos os dispositivos conectados, reúne os eventos e permite atualizar a listagem e exportar o histórico consolidado. O registro contempla ações relevantes já instrumentadas no aplicativo, incluindo login, criação/edição/conclusão/reabertura/exclusão de tarefas, alterações no status de documentos, criação/edição/conclusão/reabertura/exclusão de lembretes, gestão de usuários e alterações de tipos de peças.
+
+Os eventos de gestão de usuários são emitidos pelo módulo de autenticação e encaminhados à Central pelo aplicativo principal. Se a Central estiver indisponível ou sem permissão de gravação, o evento permanece no histórico local daquele navegador e não aparece nos demais computadores até que seja publicado; não há fila persistente de reenvio para esses eventos.
+
+A Central ZEN no cabeçalho foi mantida porque continua oferecendo funções ativas: ativar/desbloquear e restaurar backups individuais, criar cópia imediata, reconectar/sincronizar e remover a autorização local do computador. Ela não é uma segunda tela de administração de usuários nem uma aba redundante.
+
+O histórico é criptografado em repouso, mas não é uma auditoria inviolável: usuários com acesso técnico à pasta e à senha da Central podem ler ou alterar os arquivos. O mecanismo também depende de a Central estar conectada e desbloqueada para publicar e consultar registros.
