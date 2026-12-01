@@ -2787,6 +2787,7 @@ function zenLog(action,details){
     if(ZEN_AUTH.isAdmin()&&document.getElementById("adm-log-rows"))renderAdminLogs();
   }catch(e){console.warn("ZEN: falha ao registrar atividade.",e);}
 }
+window.addEventListener("zen-audit",event=>{const item=event.detail;if(!item||!window.ZEN_CENTRAL||!ZEN_CENTRAL.publishAuditLog)return;ZEN_CENTRAL.publishAuditLog(item).then(ok=>{if(!ok)console.warn("ZEN: atividade administrativa não foi enviada à Central.");}).catch(error=>console.warn("ZEN: falha ao publicar atividade administrativa.",error));});
 function openAdminUsers(){if(!ZEN_AUTH.isAdmin())return alert("Acesso restrito a administradores.");ZEN_AUTH.openAdmin();zenLog("abriu gerenciamento de usuários","");}
 function refreshAdminMenu(){const ok=ZEN_AUTH.isAdmin();document.getElementById("admin-nav")?.classList.toggle("hidden",!ok);document.getElementById("admin-nav-divider")?.classList.toggle("hidden",!ok);document.getElementById("add-piece-type-btn")?.classList.toggle("hidden",!ok);}
 function renderAdministration(){const ok=ZEN_AUTH.isAdmin();document.getElementById("admin-content").classList.toggle("hidden",!ok);document.getElementById("admin-denied").classList.toggle("hidden",ok);if(!ok)return;
