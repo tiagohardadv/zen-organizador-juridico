@@ -258,6 +258,8 @@
     if(!directory){const saved=await loadHandle();if(!saved||!saved.handle)return;directory=saved.handle;}
     const adminDir=await directory.getDirectoryHandle("ADMIN");
     await writeJson(adminDir,"usuarios.json",{schemaVersion:3,updatedAt:new Date().toISOString(),users:users});
+    const central=await directory.getDirectoryHandle("CENTRAL"),config=await readJson(central,"configuracao.json");
+    if(!config.administratorUserId){const admin=users.find(u=>u.active&&u.role==="admin");if(admin){config.administratorUserId=admin.id;config.updatedAt=new Date().toISOString();await writeJson(central,"configuracao.json",config);}}
   }
 
   async function ensureLocalDeviceIdentity(manifest){
@@ -595,7 +597,7 @@
     window.__ZEN_CENTRAL_SYNC_TIMER=setInterval(run,10000);
   }
 
-  async function forgetLocalAuthorization(){const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).delete("central");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});directory=null;centralKey=null;window.__ZEN_CENTRAL_SYNC_TIMER&&clearInterval(window.__ZEN_CENTRAL_SYNC_TIMER);window.__ZEN_CENTRAL_SYNC_TIMER=null;}
+  async function forgetLocalAuthorization(){const saved=await loadHandle();const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).delete("central");if(saved&&saved.deviceId)tx.objectStore(STORE).delete("device-private-"+saved.deviceId);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});directory=null;centralKey=null;window.__ZEN_CENTRAL_SYNC_TIMER&&clearInterval(window.__ZEN_CENTRAL_SYNC_TIMER);window.__ZEN_CENTRAL_SYNC_TIMER=null;}
 
   function renderStatus(message) {
     const el = document.getElementById("zen-central-status");
@@ -680,7 +682,6 @@
     connectCentral,
     restoreLocalCentral,
     forgetLocalAuthorization,
-    checkActivation,
     publishUsers,
     publishTasks,
     submitTaskEdit,
