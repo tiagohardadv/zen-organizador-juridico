@@ -94,7 +94,7 @@ function logout(){localStorage.removeItem(SESSION_KEY);currentUser=null;document
 function key(suffix){if(!currentUser)throw new Error("Usuário não autenticado.");return "zen_user_"+currentUser.id+"_"+suffix;}
 function isCurrentAdmin(){if(!currentUser)return false;const fresh=users().find(function(u){return u.id===currentUser.id;});return !!fresh&&fresh.active===true&&fresh.role==="admin";}
 function activeAdminCount(list){return list.filter(function(u){return u.active===true&&u.role==="admin";}).length;}
-function logAdmin(action,detail){try{const all=JSON.parse(localStorage.getItem("zen_admin_logs_v1")||"[]");all.unshift({at:new Date().toISOString(),username:currentUser?currentUser.username:"",name:currentUser?currentUser.name:"",action:String(action),details:String(detail||"").slice(0,250)});localStorage.setItem("zen_admin_logs_v1",JSON.stringify(all.slice(0,1500)));}catch(e){}}
+function logAdmin(action,detail){try{const event={id:"evt-"+Date.now()+"-"+Math.random().toString(36).slice(2),at:new Date().toISOString(),userId:currentUser?currentUser.id:"",username:currentUser?currentUser.username:"",name:currentUser?currentUser.name:"",action:String(action).slice(0,80),details:String(detail||"").slice(0,250)};const all=JSON.parse(localStorage.getItem("zen_admin_logs_v1")||"[]");all.unshift(event);localStorage.setItem("zen_admin_logs_v1",JSON.stringify(all.slice(0,1500)));window.dispatchEvent(new CustomEvent("zen-audit",{detail:event}));}catch(e){}}
 function adminModal(){
 if(!isCurrentAdmin())return;
 document.getElementById("zen-admin-modal")?.remove();
