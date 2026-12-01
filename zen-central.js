@@ -184,22 +184,19 @@
       const pass=prompt("Informe a senha de segurança desta Central ZEN:");
       if(pass===null)return false;
       await unlockWithPassword(security,pass);
-      manifest=await readJson(central,"identificacao.json");
     } else {
       manifest=await rawReadJson(central,"identificacao.json");
       if(!manifest||manifest.product!=="ZEN"||!manifest.centralId)throw new Error("A pasta selecionada não contém uma Central ZEN válida.");
       const pass=await askNewCentralPassword();if(pass===null)return false;
       security=await makeSecurityRecord(pass,manifest.centralId);
       await rawWriteJson(central,SECURITY_FILE,security);
-      await saveCentralAuthorization(root,null);
-      await migrateJsonFiles(root);
-      manifest=await readJson(central,"identificacao.json");
-      renderStatus("Central existente protegida e dados convertidos para armazenamento criptografado.");
     }
     directory=root;
-    await saveCentralAuthorization(root,null);
-    if(security)await migrateJsonFiles(root);
+    await migrateJsonFiles(root);
+    manifest=await readJson(central,"identificacao.json");
     await ensureLocalDeviceIdentity(manifest);
+    const saved=await loadHandle();
+    await saveHandle(root,saved&&saved.deviceId?saved.deviceId:null);
     const admin=await directory.getDirectoryHandle("ADMIN");
     let usersFile=null;try{usersFile=await readJson(admin,"usuarios.json");}catch(_){}
     let records=usersFile&&Array.isArray(usersFile.users)?usersFile.users:[];
