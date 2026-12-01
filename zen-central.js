@@ -154,8 +154,7 @@
     const parent=await window.showDirectoryPicker({id:"zen-central-root",mode:"readwrite"});
     const root=await parent.getDirectoryHandle(ROOT,{create:true});
     const central=await root.getDirectoryHandle("CENTRAL",{create:true});
-    try { await central.getFileHandle("identificacao.json"); throw new Error("A pasta selecionada já contém uma Central. Escolha outra pasta ou use Conectar-se a uma Central."); }
-    catch(e) { if(e.message&&e.message.includes("já contém"))throw e; }
+    for await(const [existingName] of central.entries())throw new Error("A pasta selecionada já contém arquivos na área CENTRAL. Escolha outra pasta ou use Conectar-se a uma Central.");
     await buildStructure(root);
     const centralId="ZEN-"+crypto.randomUUID(),now=new Date().toISOString();
     const password=await askNewCentralPassword();if(password===null)return false;
@@ -268,8 +267,10 @@
     const admin=await directory.getDirectoryHandle("ADMIN");
     const data=await readJson(admin,"usuarios.json");
     if(!data||!Array.isArray(data.users)||!data.users.length||!data.users[0].passwordHash)return false;
-    const key="zen_central_users_rev_"+manifest.centralId,known=localStorage.getItem(key)||"";
-    if(known===String(data.updatedAt||""))return false;
+    const key="zen_central_users_rev_"+manifest.centralId,known=localStorage.getItem(key)||"",remoteRevision=String(data.updatedAt||"");
+    if(known===remoteRevision)return false;
+    const knownTime=Date.parse(known),remoteTime=Date.parse(remoteRevision);
+    if(Number.isFinite(knownTime)&&Number.isFinite(remoteTime)&&remoteTime<knownTime)return false;
     const session=localStorage.getItem("zen_auth_session_v1");
     ZEN_AUTH.importCentralUsers(data.users);
     localStorage.setItem(key,String(data.updatedAt||""));
