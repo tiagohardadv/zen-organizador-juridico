@@ -4,8 +4,8 @@ Aplicativo web estático publicado pelo GitHub Pages.
 
 ## Autenticação e armazenamento
 
-- Login local com usuário e senha individuais.
-- Primeiro acesso: criação da conta administradora.
+- Login individual com usuário e senha, utilizando a base de credenciais sincronizada e criptografada na Central ZEN.
+- Primeiro acesso de uma Central nova: criação da primeira conta administradora.
 - O administrador pode criar usuários, alterar nome/perfil, ativar/desativar contas e redefinir senhas.
 - Senhas derivadas com PBKDF2 (SHA-256), salt individual e 310.000 iterações.
 - A sessão é mantida no armazenamento local do perfil do navegador até o usuário clicar em “Deslogar”; não equivale a uma sessão autenticada por servidor.
@@ -16,7 +16,7 @@ Aplicativo web estático publicado pelo GitHub Pages.
 
 ## Central compartilhada e armazenamento
 
-O ZEN continua sendo uma aplicação estática, sem servidor próprio, banco de dados remoto ou autenticação hospedada. As contas e os registros particulares permanecem no armazenamento local de cada navegador. A Central ZEN utiliza uma pasta compartilhada e sincronizada pelo Google Drive para computador para transportar operações de tarefas compartilhadas e armazenar backups criptografados. O Drive é o meio de transporte/armazenamento de arquivos; não é um backend do aplicativo.
+O ZEN continua sendo uma aplicação estática, sem servidor próprio, banco de dados remoto ou autenticação hospedada. A base de credenciais dos usuários fica sincronizada e criptografada na Central; os registros particulares permanecem no armazenamento local de cada navegador. A Central ZEN utiliza uma pasta compartilhada e sincronizada pelo Google Drive para computador para transportar operações de tarefas compartilhadas e armazenar backups criptografados. O Drive é o meio de transporte/armazenamento de arquivos; não é um backend do aplicativo.
 
 ## Migração dos dados existentes
 
