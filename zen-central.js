@@ -212,7 +212,7 @@
         throw new Error("Central conectada e criptografada. Para liberar o login neste computador, abra o ZEN no computador administrador uma vez para publicar a base de usuários atualizada e depois conecte novamente.");
       }
     }
-    if(records.length&&window.ZEN_AUTH&&ZEN_AUTH.importCentralUsers)ZEN_AUTH.importCentralUsers(records);
+    if(records.length&&window.ZEN_AUTH&&ZEN_AUTH.importCentralUsers){ZEN_AUTH.importCentralUsers(records);localStorage.setItem("zen_central_users_rev_"+manifest.centralId,String(usersFile.updatedAt||""));}
     const config=await readJson(central,"configuracao.json");
     if(!records.length&&config.administratorUserId)throw new Error("A Central ainda não recebeu a base criptografada de usuários. Abra o computador administrador e conecte novamente.");
     renderStatus("Central conectada e desbloqueada. Este computador foi registrado automaticamente.");
@@ -225,9 +225,7 @@
     if(directory.queryPermission&&await directory.queryPermission({mode:"readwrite"})!=="granted")return false;
     const manifest=await readJson(await directory.getDirectoryHandle("CENTRAL"),"identificacao.json");
     await ensureLocalDeviceIdentity(manifest);
-    const admin=await directory.getDirectoryHandle("ADMIN");
-    const data=await readJson(admin,"usuarios.json");
-    if(data&&Array.isArray(data.users)&&data.users.length&&data.users[0].passwordHash&&window.ZEN_AUTH&&ZEN_AUTH.importCentralUsers){const session=localStorage.getItem("zen_auth_session_v1");ZEN_AUTH.importCentralUsers(data.users);if(session&&data.users.some(u=>u.id===session&&u.active===true))localStorage.setItem("zen_auth_session_v1",session);}
+    await refreshCentralUsers();
     return true;
   }
 
@@ -255,10 +253,28 @@
   async function publishUsers(users) {
     if(!isAdmin()||!Array.isArray(users))return;
     if(!directory){const saved=await loadHandle();if(!saved||!saved.handle)return;directory=saved.handle;}
-    const adminDir=await directory.getDirectoryHandle("ADMIN");
-    await writeJson(adminDir,"usuarios.json",{schemaVersion:3,updatedAt:new Date().toISOString(),users:users});
+    const adminDir=await directory.getDirectoryHandle("ADMIN"),updatedAt=new Date().toISOString();
+    await writeJson(adminDir,"usuarios.json",{schemaVersion:3,updatedAt,users:users});
     const central=await directory.getDirectoryHandle("CENTRAL"),config=await readJson(central,"configuracao.json");
-    if(!config.administratorUserId){const admin=users.find(u=>u.active&&u.role==="admin");if(admin){config.administratorUserId=admin.id;config.updatedAt=new Date().toISOString();await writeJson(central,"configuracao.json",config);}}
+    if(!config.administratorUserId){const admin=users.find(u=>u.active&&u.role==="admin");if(admin){config.administratorUserId=admin.id;config.updatedAt=updatedAt;await writeJson(central,"configuracao.json",config);}}
+    const manifest=await readJson(central,"identificacao.json");
+    localStorage.setItem("zen_central_users_rev_"+manifest.centralId,updatedAt);
+  }
+  async function refreshCentralUsers() {
+    if(!window.ZEN_AUTH||!ZEN_AUTH.importCentralUsers)return false;
+    const central=await directory.getDirectoryHandle("CENTRAL");
+    const manifest=await readJson(central,"identificacao.json");
+    const admin=await directory.getDirectoryHandle("ADMIN");
+    const data=await readJson(admin,"usuarios.json");
+    if(!data||!Array.isArray(data.users)||!data.users.length||!data.users[0].passwordHash)return false;
+    const key="zen_central_users_rev_"+manifest.centralId,known=localStorage.getItem(key)||"";
+    if(known===String(data.updatedAt||""))return false;
+    const session=localStorage.getItem("zen_auth_session_v1");
+    ZEN_AUTH.importCentralUsers(data.users);
+    localStorage.setItem(key,String(data.updatedAt||""));
+    if(session&&data.users.some(u=>u.id===session&&u.active===true))localStorage.setItem("zen_auth_session_v1",session);
+    else if(session){localStorage.removeItem("zen_auth_session_v1");window.dispatchEvent(new CustomEvent("zen-central-session-revoked"));}
+    return true;
   }
 
   async function ensureLocalDeviceIdentity(manifest){
@@ -588,6 +604,7 @@
           const manifest=await readJson(await directory.getDirectoryHandle("CENTRAL"),"identificacao.json");
           await ensureLocalDeviceIdentity(manifest);
         }
+        await refreshCentralUsers();
         if(typeof tasks!=="undefined"&&Array.isArray(tasks))await publishTasks(tasks.filter(t=>!t._sharedOwnerId));
         await syncNow();
       }catch(e){console.warn("ZEN Central sync:",e);}
