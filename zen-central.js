@@ -189,6 +189,7 @@
     } else {
       manifest=await rawReadJson(central,"identificacao.json");
       if(!manifest||manifest.product!=="ZEN"||!manifest.centralId)throw new Error("A pasta selecionada não contém uma Central ZEN válida.");
+      if(!confirm("Esta Central foi criada por uma versão anterior. O ZEN converterá os arquivos JSON existentes para criptografia, preservando a estrutura e os dados. Antes de continuar, faça uma cópia independente da pasta ZEN_CENTRAL. Deseja prosseguir?"))return false;
       const pass=await askNewCentralPassword();if(pass===null)return false;
       security=await makeSecurityRecord(pass,manifest.centralId);
       await rawWriteJson(central,SECURITY_FILE,security);
