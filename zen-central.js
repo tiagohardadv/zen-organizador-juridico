@@ -250,6 +250,39 @@
     renderStatus("Diagnóstico: "+result.received+" recebida(s) · "+result.jsonFiles+" arquivo(s) · "+result.authorizedSenders+" remetente(s) autorizado(s) · "+result.unknownSenders+" remetente(s) desconhecido(s) · "+result.signatureInvalid+" assinatura(s) inválida(s) · "+result.decryptErrors+" falha(s) de descriptografia · "+result.alreadyProcessed+" já processada(s)"+(result.reason?" · "+result.reason:"")+(result.permissionRequired?" · permissão pendente":""));
     return result;
   }
+  async function publishAuditLog(entry) {
+    if(!entry||!current())return false;
+    const saved=await loadHandle();
+    if(!saved||!saved.handle||!saved.deviceId)return false;
+    directory=saved.handle;
+    if(directory.queryPermission&&await directory.queryPermission({mode:"readwrite"})!=="granted")return false;
+    if(!centralKey)return false;
+    const base=await directory.getDirectoryHandle("HISTORICO",{create:true});
+    const root=await base.getDirectoryHandle("ATIVIDADES",{create:true});
+    const deviceDir=await root.getDirectoryHandle(saved.deviceId,{create:true});
+    const event={...entry,id:entry.id||("evt-"+Date.now()+"-"+Math.random().toString(36).slice(2)),deviceId:saved.deviceId,recordedAt:new Date().toISOString()};
+    await writeJson(deviceDir,event.id+".json",event);
+    return true;
+  }
+  async function getAuditLogs() {
+    if(!isAdmin())throw new Error("Acesso restrito a administradores.");
+    const saved=await loadHandle();
+    if(!saved||!saved.handle||!centralKey)return [];
+    directory=saved.handle;
+    const base=await directory.getDirectoryHandle("HISTORICO");
+    const root=await base.getDirectoryHandle("ATIVIDADES");
+    const logs=[];
+    for await(const [deviceId,deviceDir] of root.entries()){
+      if(deviceDir.kind!=="directory")continue;
+      for await(const [name,file] of deviceDir.entries()){
+        if(file.kind!=="file"||!name.endsWith(".json"))continue;
+        try{const event=await readJson(deviceDir,name);if(event&&event.id)logs.push(event);}catch(error){console.warn("ZEN: registro de atividade ilegível:",name,error);}
+      }
+    }
+    logs.sort((a,b)=>String(b.at||b.recordedAt||"").localeCompare(String(a.at||a.recordedAt||"")));
+    return logs.slice(0,5000);
+  }
+
   async function publishUsers(users) {
     if(!isAdmin()||!Array.isArray(users))return;
     if(!directory){const saved=await loadHandle();if(!saved||!saved.handle)return;directory=saved.handle;}
@@ -728,6 +761,8 @@
     restoreLocalCentral,
     forgetLocalAuthorization,
     publishUsers,
+    publishAuditLog,
+    getAuditLogs,
     publishTasks,
     submitTaskEdit,
     syncNow,
