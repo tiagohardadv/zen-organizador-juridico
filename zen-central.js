@@ -269,8 +269,7 @@
     const saved=await loadHandle();
     if(!saved||!saved.handle||!centralKey)return [];
     directory=saved.handle;
-    const base=await directory.getDirectoryHandle("HISTORICO");
-    const root=await base.getDirectoryHandle("ATIVIDADES");
+    let base,root;try{base=await directory.getDirectoryHandle("HISTORICO");root=await base.getDirectoryHandle("ATIVIDADES");}catch(_){return [];}
     const logs=[];
     for await(const [deviceId,deviceDir] of root.entries()){
       if(deviceDir.kind!=="directory")continue;
