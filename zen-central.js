@@ -326,6 +326,8 @@
     return logs.slice(0,5000);
   }
 
+  async function createAdminRecoveryFile(userId){if(!isAdmin()||!centralKey)throw Error("Central bloqueada ou sessão sem privilégio administrativo.");const list=ZEN_AUTH.exportCredentialRecords(),u=list.find(x=>x.id===userId&&x.role==="admin"&&x.active&&!x.deleted);if(!u)throw Error("Administrador inválido.");const token=b64(crypto.getRandomValues(new Uint8Array(32))).replace(/=+$/,""),admin=await directory.getDirectoryHandle("ADMIN"),folder=await admin.getDirectoryHandle("RECUPERACAO",{create:true});await writeJson(folder,userId+".json",{userId,tokenHash:await sha256(token),used:false,createdAt:new Date().toISOString()});return encryptCentralJson("ZEN-ADMIN-RECOVERY.zen",{schemaVersion:1,userId,token});}
+  async function consumeAdminRecoveryFile(raw){if(!centralKey)throw Error("Desbloqueie a Central para validar o arquivo .zen.");const envelope=JSON.parse(raw),payload=await decryptCentralJson("ZEN-ADMIN-RECOVERY.zen",envelope);if(!payload||payload.schemaVersion!==1||typeof payload.userId!=="string"||typeof payload.token!=="string")throw Error("Arquivo de recuperação inválido.");const folder=await (await directory.getDirectoryHandle("ADMIN")).getDirectoryHandle("RECUPERACAO"),record=await readJson(folder,payload.userId+".json");if(!record||record.used||await sha256(payload.token)!==record.tokenHash)throw Error("Chave inválida, revogada ou já utilizada.");record.used=true;record.usedAt=new Date().toISOString();await writeJson(folder,payload.userId+".json",record);return payload.userId;}
   async function publishUsers(users) {
     if(!isAdmin()||!Array.isArray(users))return;
     if(!directory){const saved=await loadHandle();if(!saved||!saved.handle)return;directory=saved.handle;}
@@ -806,6 +808,8 @@
     restoreLocalCentral,
     forgetLocalAuthorization,
     publishUsers,
+    createAdminRecoveryFile,
+    consumeAdminRecoveryFile,
     publishAuditLog,
     flushAuditQueue,
     getAuditLogs,
