@@ -2,7 +2,7 @@
 (function(){
   "use strict";
   const MAX_HISTORY=150;
-  let expression="", justEvaluated=false, angleMode="DEG", memory=0, history=[], initialized=false;
+  let expression="", justEvaluated=false, angleMode="DEG", memory=0, history=[], initialized=false, lastAnswer=0;
   const $=id=>document.getElementById(id);
   const user=()=>window.ZEN_AUTH&&ZEN_AUTH.getCurrentUser?ZEN_AUTH.getCurrentUser():null;
   const storageKey=()=>{const u=user();if(!u)throw new Error("Usuário não autenticado.");return "zen_user_"+u.id+"_supercalc_history_v1";};
@@ -10,7 +10,7 @@
   const format=n=>{n=safeNumber(n);return new Intl.NumberFormat("pt-BR",{maximumFractionDigits:12,useGrouping:true}).format(n);};
   const normalize=n=>String(n).replace(/,/g,".");
   function tokenize(source){
-    const s=source.replace(/π/g,"pi").replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-");
+    const s=source.replace(/π/g,"pi").replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-").replace(/(\\d),(\\d)/g,"$1.$2").replace(/,/g,".");
     const tokens=[];let i=0;
     while(i<s.length){
       if(/\s/.test(s[i])){i++;continue;}
@@ -62,7 +62,6 @@
       }
       return left;
     }
-    let lastAnswer=0;
     const result=expressionAt(0);
     if(peek().type!=="eof")throw new Error("Verifique a expressão.");
     return safeNumber(result);
@@ -73,6 +72,7 @@
     if(expr)expr.textContent=expression||"0";
     if(err)err.textContent="";
     if(out){try{out.textContent=expression?format(evaluate(expression,angleMode)):"0";}catch(_){out.textContent=justEvaluated?format(lastResult):"…";}}
+    const input=$("sc-expression-input");if(input&&input.value!==expression)input.value=expression;
     const mode=$("sc-angle-mode");if(mode)mode.textContent=angleMode;
   }
   let lastResult=0;
@@ -109,8 +109,9 @@
   function setSyncStatus(t){const el=$("sc-sync-status");if(el)el.textContent=t;}
   function renderHistory(){
     const host=$("sc-history-list");if(!host)return;host.innerHTML="";
-    if(!history.length){host.innerHTML='<div class="sc-empty">Nenhum cálculo salvo ainda. Os resultados que você confirmar aparecerão aqui.</div>';return;}
-    history.slice(0,50).forEach(item=>{
+    const visible=history.filter(x=>!x.deleted);
+    if(!visible.length){host.innerHTML='<div class="sc-empty">Nenhum cálculo salvo ainda. Os resultados que você confirmar aparecerão aqui.</div>';return;}
+    visible.slice(0,50).forEach(item=>{
       const row=document.createElement("div");row.className="sc-history-row";
       const info=document.createElement("button");info.type="button";info.className="sc-history-open";info.innerHTML='<span class="sc-history-expression"></span><strong class="sc-history-value"></strong><small class="sc-history-date"></small>';
       info.querySelector(".sc-history-expression").textContent=item.expression;
@@ -147,6 +148,7 @@
       else if(key==="sign"){if(!expression)expression="-";else if(/^-?\d*\.?\d+$/.test(expression))expression=expression.startsWith("-")?expression.slice(1):"-"+expression;else expression="-("+expression+")";updateDisplay();}
       else insert(key);
     });
+    $("sc-scientific-panel")?.addEventListener("click",e=>{const b=e.target.closest("button[data-sc-insert]");if(!b)return;insert(b.dataset.scInsert);});
     const sci=$("sc-scientific-toggle"),mem=$("sc-memory-toggle");
     sci?.addEventListener("click",()=>togglePanel("sc-scientific-panel",sci));
     mem?.addEventListener("click",()=>togglePanel("sc-memory-panel",mem));
