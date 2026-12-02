@@ -492,6 +492,50 @@
     .zen-central-actions { grid-template-columns:1fr; }
   }
 
+
+  /* SuperCalc — calculadora científica */
+  .sc-shell{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,.85fr);gap:16px;align-items:start}
+  .sc-main,.sc-history{border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:18px;box-shadow:var(--shadow)}
+  .sc-topline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .sc-kicker{font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .sc-mode{border:1px solid var(--border);border-radius:20px;background:var(--surface-subtle);color:var(--text-muted);padding:5px 10px;font-size:.75rem;font-weight:700}
+  .sc-display{background:var(--surface-subtle);border:1px solid var(--border);border-radius:12px;padding:15px 17px;min-height:118px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;margin-bottom:14px}
+  .sc-expression{width:100%;font-size:1rem;color:var(--text-muted);text-align:right;overflow-wrap:anywhere;min-height:22px}
+  .sc-result{font-size:clamp(1.8rem,4vw,2.45rem);font-weight:750;letter-spacing:-.04em;text-align:right;color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .sc-error{font-size:.76rem;color:var(--danger);text-align:right;min-height:16px}
+  .sc-keypad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .sc-key{min-height:49px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:600 .98rem inherit;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+  .sc-key:hover{background:var(--surface-subtle);border-color:var(--accent)}
+  .sc-key:active{transform:scale(.97)}
+  .sc-key.sc-operator{background:var(--primary-light);color:var(--accent);border-color:transparent}
+  .sc-key.sc-action{background:var(--surface-subtle);color:var(--text-muted)}
+  .sc-key.sc-equals{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .sc-expand-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .sc-expand{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:600 .82rem inherit;cursor:pointer}
+  .sc-expand:hover{background:var(--surface-subtle)}
+  .sc-chevron{font-weight:800;color:var(--accent)}
+  .sc-panel{margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-subtle)}
+  .sc-function-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+  .sc-function-grid button{min-height:38px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text);font-weight:650;cursor:pointer}
+  .sc-function-grid button:hover{border-color:var(--accent);color:var(--accent)}
+  .sc-inline-tools{display:flex;gap:7px;flex-wrap:wrap}
+  .sc-inline-tools button{min-height:35px;padding:7px 11px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text);font-weight:650;cursor:pointer}
+  .sc-history{min-width:0}
+  .sc-history-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+  .sc-history-head h3{font-size:.98rem;margin:0}
+  .sc-history-list{display:flex;flex-direction:column;gap:7px;max-height:560px;overflow:auto}
+  .sc-history-row{display:flex;gap:6px;align-items:stretch;border:1px solid var(--border);border-radius:8px;padding:7px;background:var(--surface)}
+  .sc-history-open{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px;border:0;background:transparent;color:var(--text);text-align:left;cursor:pointer}
+  .sc-history-expression{font-size:.75rem;color:var(--text-muted);overflow-wrap:anywhere}
+  .sc-history-value{font-size:.95rem;font-variant-numeric:tabular-nums}
+  .sc-history-date{font-size:.68rem;color:var(--text-muted)}
+  .sc-history-delete{width:30px;border:0;border-radius:6px;background:var(--surface-subtle);color:var(--text-muted);font-size:1.15rem;cursor:pointer}
+  .sc-empty{padding:22px 10px;text-align:center;color:var(--text-muted);font-size:.82rem;line-height:1.5}
+  .sc-status{margin-top:12px;color:var(--text-muted);font-size:.74rem;line-height:1.45}
+  .sc-input-expression{width:100%;margin:0 0 10px}
+  @media(max-width:900px){.sc-shell{grid-template-columns:1fr}.sc-history-list{max-height:300px}}
+  @media(max-width:520px){.sc-main,.sc-history{padding:12px}.sc-keypad{gap:6px}.sc-key{min-height:46px}.sc-function-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -556,6 +600,10 @@
       <div class="nav-item" data-target="export" onclick="navigate(event, 'export')">
         <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
         <span>Backup & Dados</span>
+      </div>
+      <div class="nav-item" data-target="supercalc" onclick="navigate(event, 'supercalc')">
+        <svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="8" y1="10" x2="10" y2="10"></line><line x1="14" y1="10" x2="16" y2="10"></line><line x1="8" y1="14" x2="10" y2="14"></line><line x1="14" y1="14" x2="16" y2="14"></line><line x1="8" y1="18" x2="10" y2="18"></line><line x1="14" y1="18" x2="16" y2="18"></line></svg>
+        <span>SuperCalc</span>
       </div>
       <div id="admin-nav-divider" class="hidden" style="border-top: 1px solid var(--border); margin: 8px 0;"></div>
       <div id="admin-nav" class="nav-item hidden" data-target="administration" onclick="navigate(event, 'administration')"><span>⚙️</span><span>Administração</span></div>
@@ -1039,6 +1087,60 @@
           <div class="admin-panel"><div class="admin-head"><div><h3>Registro de atividades</h3><p>Histórico centralizado das atividades de todos os usuários e computadores conectados.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" onclick="renderAdminLogs()">Atualizar</button><button class="btn btn-ghost" onclick="downloadAdminLogs()">Exportar logs</button></div></div><input id="adm-log-search" type="search" placeholder="Filtrar logs..." style="margin:10px 0"><div class="table-container"><table><thead><tr><th>Data/hora</th><th>Usuário</th><th>Ação</th><th>Detalhes</th></tr></thead><tbody id="adm-log-rows"></tbody></table></div><p class="admin-muted">As atividades são armazenadas criptografadas na Central ZEN. O histórico é compartilhado entre os computadores conectados; não constitui auditoria inviolável contra alguém com acesso técnico à pasta ou à chave da Central.</p></div>
         </div>
       </section>
+      <!-- SUPERCALC — FASE 1 -->
+      <section id="supercalc" class="card hidden">
+        <h2>SuperCalc <span style="font-size:.78rem;font-weight:500;color:var(--text-muted)">Calculadora científica</span></h2>
+        <p style="margin:-4px 0 16px;color:var(--text-muted);font-size:.84rem">Uma calculadora completa para operações do dia a dia e funções científicas. Use os botões ou o teclado físico.</p>
+        <div class="sc-shell">
+          <div class="sc-main">
+            <div class="sc-topline"><span class="sc-kicker">ZEN · SuperCalc</span><button type="button" id="sc-angle-toggle" class="sc-mode" title="Alternar entre graus e radianos"><span id="sc-angle-mode">DEG</span> ▾</button></div>
+            <div class="sc-display" aria-live="polite">
+              <div id="sc-expression" class="sc-expression">0</div>
+              <div id="sc-result" class="sc-result">0</div>
+              <div id="sc-error" class="sc-error" role="alert"></div>
+            </div>
+            <input id="sc-expression-input" class="sc-input-expression" type="text" aria-label="Expressão matemática" placeholder="Digite uma expressão, por exemplo: 12*(850+150)/4">
+            <div id="sc-keypad" class="sc-keypad">
+              <button type="button" class="sc-key sc-action" data-sc="clear">AC</button>
+              <button type="button" class="sc-key sc-action" data-sc="back">⌫</button>
+              <button type="button" class="sc-key sc-operator" data-sc="%">%</button>
+              <button type="button" class="sc-key sc-operator" data-sc="/">÷</button>
+              <button type="button" class="sc-key" data-sc="7">7</button><button type="button" class="sc-key" data-sc="8">8</button><button type="button" class="sc-key" data-sc="9">9</button><button type="button" class="sc-key sc-operator" data-sc="*">×</button>
+              <button type="button" class="sc-key" data-sc="4">4</button><button type="button" class="sc-key" data-sc="5">5</button><button type="button" class="sc-key" data-sc="6">6</button><button type="button" class="sc-key sc-operator" data-sc="-">−</button>
+              <button type="button" class="sc-key" data-sc="1">1</button><button type="button" class="sc-key" data-sc="2">2</button><button type="button" class="sc-key" data-sc="3">3</button><button type="button" class="sc-key sc-operator" data-sc="+">+</button>
+              <button type="button" class="sc-key sc-action" data-sc="sign">±</button><button type="button" class="sc-key" data-sc="0">0</button><button type="button" class="sc-key" data-sc=".">,</button><button type="button" class="sc-key sc-equals" data-sc="equals">=</button>
+            </div>
+            <div class="sc-expand-row">
+              <button type="button" id="sc-scientific-toggle" class="sc-expand" aria-expanded="false">Funções científicas <span class="sc-chevron">+</span></button>
+              <button type="button" id="sc-memory-toggle" class="sc-expand" aria-expanded="false">Memória e ferramentas <span class="sc-chevron">+</span></button>
+            </div>
+            <div id="sc-scientific-panel" class="sc-panel" hidden>
+              <div class="sc-function-grid">
+                <button type="button" data-sc-insert="sin(">sin</button><button type="button" data-sc-insert="cos(">cos</button><button type="button" data-sc-insert="tan(">tan</button>
+                <button type="button" data-sc-insert="asin(">sin⁻¹</button><button type="button" data-sc-insert="acos(">cos⁻¹</button><button type="button" data-sc-insert="atan(">tan⁻¹</button>
+                <button type="button" data-sc-insert="sqrt(">√</button><button type="button" data-sc-insert="cbrt(">∛</button><button type="button" data-sc-insert="^2">x²</button>
+                <button type="button" data-sc-insert="^">xʸ</button><button type="button" data-sc-insert="!">n!</button><button type="button" data-sc-insert="^(-1)">1/x</button>
+                <button type="button" data-sc-insert="log(">log</button><button type="button" data-sc-insert="ln(">ln</button><button type="button" data-sc-insert="exp(">eˣ</button>
+                <button type="button" data-sc-insert="pi">π</button><button type="button" data-sc-insert="e">e</button><button type="button" data-sc-insert="abs(">abs</button>
+                <button type="button" data-sc-insert="(">(</button><button type="button" data-sc-insert=")">)</button><button type="button" data-sc-insert=",">,</button>
+              </div>
+            </div>
+            <div id="sc-memory-panel" class="sc-panel" hidden>
+              <div class="sc-inline-tools">
+                <button type="button" id="sc-memory-plus">M+</button><button type="button" id="sc-memory-minus">M−</button><button type="button" id="sc-memory-read">MR</button><button type="button" id="sc-memory-clear">MC</button>
+                <button type="button" id="sc-copy">Copiar resultado</button><button type="button" id="sc-save">Salvar no histórico</button>
+              </div>
+              <p class="sc-status">A memória fica ativa durante esta sessão. O histórico é salvo por usuário.</p>
+            </div>
+            <div id="sc-sync-status" class="sc-status">Histórico local · aguardando inicialização</div>
+          </div>
+          <aside class="sc-history">
+            <div class="sc-history-head"><h3>Histórico de cálculos</h3><button type="button" id="sc-clear-history" class="btn btn-ghost" style="font-size:.72rem;padding:5px 8px">Limpar</button></div>
+            <div id="sc-history-list" class="sc-history-list"><div class="sc-empty">Carregando histórico…</div></div>
+          </aside>
+        </div>
+      </section>
+
       <!-- SOBRE -->
       <section id="about" class="card hidden">
         <h2>Sobre o ZEN Jurídico</h2>
@@ -2596,7 +2698,7 @@ function changePageSize(val) {
 }
 
 /* Navegação */
-function navigate(event,targetId){if(event)event.preventDefault();const u=ZEN_AUTH.getCurrentUser(),ok=u&&localStorage.getItem("zen_terms_accept_v1_"+u.id)==="accepted";if(!ok&&targetId!=="terms")targetId="terms";if(targetId==="administration"&&!ZEN_AUTH.isAdmin())return alert("Área exclusiva para administradores.");
+function navigate(event,targetId){if(event)event.preventDefault();const u=ZEN_AUTH.getCurrentUser(),ok=u&&localStorage.getItem("zen_terms_accept_v1_"+u.id)==="accepted";if(!ok&&targetId!=="terms")targetId="terms";if(targetId==="administration"&&!ZEN_AUTH.isAdmin())return alert("Área exclusiva para administradores.");if(targetId==="supercalc"&&window.ZEN_SUPERCALC)window.ZEN_SUPERCALC.onNavigate();
   document.querySelectorAll(".sidebar .nav-item").forEach(el => {
     if (el.getAttribute("data-target") === targetId) el.classList.add("active");
     else el.classList.remove("active");
@@ -2874,6 +2976,7 @@ function init() {
 window.addEventListener("zen-central-updated", () => { loadStorage(); renderTasks(); renderHome(); renderCalendar(); });
 window.addEventListener("DOMContentLoaded", () => ZEN_AUTH.boot(init));
 </script>
-  <script src="./zen-central.js?v=20261202-2"></script>
+  <script src="./zen-central.js?v=20261202-3"></script>
+  <script src="./supercalc.js?v=20261202-1"></script>
 </body>
 </html>
