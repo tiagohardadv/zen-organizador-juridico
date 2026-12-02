@@ -10,7 +10,7 @@
   const format=n=>{n=safeNumber(n);return new Intl.NumberFormat("pt-BR",{maximumFractionDigits:12,useGrouping:true}).format(n);};
   const normalize=n=>String(n).replace(/,/g,".");
   function tokenize(source){
-    const s=source.replace(/π/g,"pi").replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-").replace(/(\\d),(\\d)/g,"$1.$2").replace(/,/g,".");
+    const s=source.replace(/π/g,"pi").replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-").replace(/(\d),(\d)/g,"$1.$2").replace(/,/g,".");
     const tokens=[];let i=0;
     while(i<s.length){
       if(/\s/.test(s[i])){i++;continue;}
