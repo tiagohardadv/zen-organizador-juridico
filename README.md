@@ -136,3 +136,12 @@ Os eventos de gestão de usuários são emitidos pelo módulo de autenticação 
 A Central ZEN no cabeçalho foi mantida porque continua oferecendo funções ativas: ativar/desbloquear e restaurar backups individuais, criar cópia imediata, reconectar/sincronizar e remover a autorização local do computador. Ela não é uma segunda tela de administração de usuários nem uma aba redundante.
 
 O histórico é criptografado em repouso, mas não é uma auditoria inviolável: usuários com acesso técnico à pasta e à senha da Central podem ler ou alterar os arquivos. O mecanismo também depende de a Central estar conectada e desbloqueada para publicar e consultar registros.
+
+
+## SuperCalc — Fase 1 (calculadora científica)
+
+A primeira etapa do módulo SuperCalc disponibiliza uma calculadora científica integrada à navegação do ZEN, com interface clean e funções avançadas recolhidas em painéis expansíveis. Inclui operações aritméticas, parênteses, porcentagem pós-fixada, potências, raízes, logaritmos, exponenciais, fatorial, módulo, constantes π/e, trigonometria e alternância entre graus e radianos. O cálculo é executado localmente no navegador, sem usar eval ou depender da Central.
+
+O histórico é separado por usuário e salvo no armazenamento local. Quando a Central ZEN está conectada e desbloqueada, o módulo publica e consulta cópias criptografadas por usuário e dispositivo em DADOS/supercalc/; os arquivos de cada dispositivo são separados para evitar que computadores diferentes sobrescrevam diretamente o mesmo snapshot. A sincronização ocorre ao abrir/visitar a SuperCalc e ao salvar novos cálculos; não é uma sincronização em tempo real. Exclusões são registradas como tombstones para propagação entre dispositivos.
+
+Esta é a primeira etapa evolutiva. Rateios, juros, atualização monetária, financiamentos e cálculos processuais não fazem parte desta entrega. A calculadora e o armazenamento foram submetidos à validação estática de sintaxe; testes funcionais reais em navegador e entre computadores ainda são necessários.
