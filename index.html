@@ -504,14 +504,14 @@
   .sc-result{font-size:clamp(1.8rem,4vw,2.45rem);font-weight:750;letter-spacing:-.04em;text-align:right;color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
   .sc-error{font-size:.76rem;color:var(--danger);text-align:right;min-height:16px}
   .sc-keypad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-  .sc-key{min-height:49px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:600 .98rem inherit;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+  .sc-key{min-height:49px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font-family:inherit;font-size:.98rem;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
   .sc-key:hover{background:var(--surface-subtle);border-color:var(--accent)}
   .sc-key:active{transform:scale(.97)}
   .sc-key.sc-operator{background:var(--primary-light);color:var(--accent);border-color:transparent}
   .sc-key.sc-action{background:var(--surface-subtle);color:var(--text-muted)}
   .sc-key.sc-equals{background:var(--accent);color:#fff;border-color:var(--accent)}
   .sc-expand-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-  .sc-expand{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:600 .82rem inherit;cursor:pointer}
+  .sc-expand{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-family:inherit;font-size:.82rem;font-weight:600;cursor:pointer}
   .sc-expand:hover{background:var(--surface-subtle)}
   .sc-chevron{font-weight:800;color:var(--accent)}
   .sc-panel{margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-subtle)}
@@ -2977,6 +2977,6 @@ window.addEventListener("zen-central-updated", () => { loadStorage(); renderTask
 window.addEventListener("DOMContentLoaded", () => ZEN_AUTH.boot(init));
 </script>
   <script src="./zen-central.js?v=20261202-3"></script>
-  <script src="./supercalc.js?v=20261202-1"></script>
+  <script src="./supercalc.js?v=20261202-2"></script>
 </body>
 </html>
