@@ -801,6 +801,35 @@
     if (user && (!currentUser || currentUser.id !== user.id)) { currentUser = user; mount(); startBackgroundSync(); }
     if (!user) { currentUser = null; const b = document.getElementById("zen-central-entry"); if (b) b.remove(); }
   }, 1200);
+
+  async function publishSuperCalcRecords(records) {
+    if(!directory||!centralKey)throw new Error("Conecte e desbloqueie a Central ZEN para sincronizar o histórico.");
+    const user=current();if(!user)throw new Error("Usuário não autenticado.");
+    const saved=await loadHandle(),deviceId=saved&&saved.deviceId?saved.deviceId:"PC-LOCAL";
+    const root=await directory.getDirectoryHandle("DADOS");
+    const area=await ensureDir(root,"supercalc");
+    const userDir=await ensureDir(area,String(user.id).replace(/[^A-Za-z0-9_-]/g,"_"));
+    const safeRecords=(Array.isArray(records)?records:[]).filter(x=>x&&typeof x.id==="string").slice(0,500);
+    await writeJson(userDir,deviceId.replace(/[^A-Za-z0-9_-]/g,"_")+".json",{schemaVersion:1,userId:user.id,deviceId,updatedAt:new Date().toISOString(),records:safeRecords});
+    return true;
+  }
+  async function getSuperCalcRecords(userId) {
+    if(!directory||!centralKey)return [];
+    const user=current();if(!user||user.id!==userId)throw new Error("Acesso ao histórico não autorizado.");
+    try {
+      const area=await directory.getDirectoryHandle("DADOS").then(d=>d.getDirectoryHandle("supercalc"));
+      const userDir=await area.getDirectoryHandle(String(userId).replace(/[^A-Za-z0-9_-]/g,"_"));
+      const all=[];
+      for await(const [name,entry] of userDir.entries()){
+        if(entry.kind!=="file"||!name.endsWith(".json"))continue;
+        try{const data=await readJson(userDir,name);if(data&&data.userId===userId&&Array.isArray(data.records))all.push(...data.records);}catch(e){console.warn("SuperCalc: arquivo central ignorado.",name,e);}
+      }
+      const map=new Map();
+      all.forEach(record=>{if(!record||typeof record.id!=="string")return;const old=map.get(record.id);if(!old||String(record.updatedAt||record.createdAt)>String(old.updatedAt||old.createdAt))map.set(record.id,record);});
+      return [...map.values()].sort((a,b)=>String(b.updatedAt||b.createdAt).localeCompare(String(a.updatedAt||a.createdAt))).slice(0,500);
+    } catch(e) {if(e&&e.name==="NotFoundError")return [];throw e;}
+  }
+
   window.ZEN_CENTRAL = {
     version: 3,
     createNewCentral,
@@ -814,6 +843,8 @@
     flushAuditQueue,
     getAuditLogs,
     publishTasks,
+    publishSuperCalcRecords,
+    getSuperCalcRecords,
     submitTaskEdit,
     syncNow,
     reconnectCentral,
